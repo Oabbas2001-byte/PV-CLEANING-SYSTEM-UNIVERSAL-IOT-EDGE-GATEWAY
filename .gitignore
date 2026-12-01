@@ -1,0 +1,1 @@
+-e "node_modules/\nbin/\nobj/\n.env\n*.sqlite\n.DS_Store" 
