@@ -1,0 +1,168 @@
+let currentMode = "LIVE";
+let currentForecast = [];
+let selectedDayIndex = 0;
+
+function appendGatewayLog(decision, today) {
+  const consoleEl = document.getElementById("signalConsole");
+  const now = new Date().toLocaleTimeString();
+  const payload = JSON.stringify({
+    gatewayId: "GW-TAFILA-01",
+    mode: currentMode,
+    rainProb: `${today.rainProb}%`,
+    windKmh: today.windKmh,
+    command: decision.signal,
+    nextWashDate: decision.nextDate,
+  });
+
+  const line = document.createElement("div");
+  line.innerHTML = `<span class="text-slate-500">[${now}]</span> <span class="text-sky-400">TX &gt;</span> ${payload}`;
+  consoleEl.prepend(line);
+}
+
+function renderForecastStrip(forecast) {
+  const stripEl = document.getElementById("forecastStrip");
+  stripEl.innerHTML = "";
+
+  forecast.forEach((day, idx) => {
+    let badgeText = "DRY CLEAN";
+    let badgeClass = "bg-indigo-500/20 text-indigo-300";
+    let icon = "☀️";
+
+    if (day.rainProb >= 80) {
+      badgeText = "RAIN SKIP";
+      badgeClass = "bg-rose-500/20 text-rose-300";
+      icon = "🌧️";
+    } else if (day.rainProb >= 20) {
+      badgeText = "WATCH";
+      badgeClass = "bg-amber-500/20 text-amber-300";
+      icon = "⛅";
+    } else if (day.dustLevel === "HIGH") {
+      badgeText = "WET WASH";
+      badgeClass = "bg-emerald-500/20 text-emerald-300";
+      icon = "🌤️";
+    }
+
+    const tile = document.createElement("div");
+    tile.className = `day-tile ${idx === selectedDayIndex ? "selected" : ""}`;
+    tile.innerHTML = `
+      <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+        <span>${day.date.slice(5)}</span>
+        <span>${icon}</span>
+      </div>
+      <div class="text-base font-bold text-white mt-1">${day.rainProb}% <span class="text-xs font-normal text-slate-400">rain</span></div>
+      <div class="text-[11px] text-slate-400 mt-0.5">${day.tempC}°C • ${day.windKmh}km/h</div>
+      <div class="mt-2 text-[10px] font-bold text-center py-0.5 px-1 rounded ${badgeClass}">${badgeText}</div>
+    `;
+
+    tile.addEventListener("click", () => {
+      selectedDayIndex = idx;
+      syncEditorSlider();
+      renderForecastStrip(currentForecast);
+    });
+
+    stripEl.appendChild(tile);
+  });
+}
+
+function syncEditorSlider() {
+  if (!currentForecast[selectedDayIndex]) return;
+  const day = currentForecast[selectedDayIndex];
+  document.getElementById("editingDayLabel").textContent =
+    `Edit ${day.date.slice(5)}:`;
+  document.getElementById("rainSlider").value = day.rainProb;
+  document.getElementById("rainSliderVal").textContent = `${day.rainProb}%`;
+}
+
+function updateDashboardUI(forecast, modeLabel) {
+  currentForecast = forecast;
+  const decision = evaluateWeatherDecision(forecast);
+  const today = forecast[0];
+
+  document.getElementById("modeBadge").textContent = modeLabel;
+  document.getElementById("lastSyncTime").textContent =
+    new Date().toLocaleTimeString();
+  document.getElementById("decisionText").textContent = decision.action;
+  document.getElementById("reasonText").textContent = decision.reason;
+
+  const signalEl = document.getElementById("signalText");
+  signalEl.textContent = decision.signal;
+  signalEl.className = `text-xl font-extrabold font-mono mt-2 ${decision.signalColor}`;
+
+  document.getElementById("cleaningMethodText").textContent =
+    `Method: ${decision.method}`;
+  document.getElementById("nextDateText").textContent = decision.nextDate;
+  document.getElementById("waterSavedText").textContent =
+    `${decision.waterSavedLiters} Liters Saved`;
+  document.getElementById("todayMetricsText").textContent =
+    `Temp: ${today.tempC}°C • Wind: ${today.windKmh} km/h • Dust: ${today.dustLevel}`;
+
+  syncEditorSlider();
+  renderForecastStrip(forecast);
+  renderDashboardCharts(forecast);
+  appendGatewayLog(decision, today);
+}
+
+async function handleLiveMode() {
+  currentMode = "LIVE";
+  selectedDayIndex = 0;
+  try {
+    const liveForecast = await fetchLiveForecast();
+    updateDashboardUI(liveForecast, "LIVE API (OPEN-METEO)");
+  } catch (err) {
+    document.getElementById("decisionText").textContent =
+      "API Connection Error";
+    document.getElementById("reasonText").textContent = err.message;
+  }
+}
+
+function handleDummyMode(rainProb, dustLevel, label) {
+  currentMode = "DUMMY";
+  selectedDayIndex = 0;
+  const dummyForecast = buildDummyForecast(rainProb, dustLevel);
+  updateDashboardUI(dummyForecast, label);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("btnLive").addEventListener("click", handleLiveMode);
+  document
+    .getElementById("btnRain")
+    .addEventListener("click", () =>
+      handleDummyMode(90, "LOW", "SIMULATION: STORM (90%)"),
+    );
+  document
+    .getElementById("btnWatch")
+    .addEventListener("click", () =>
+      handleDummyMode(50, "MODERATE", "SIMULATION: WATCH (50%)"),
+    );
+  document
+    .getElementById("btnClear")
+    .addEventListener("click", () =>
+      handleDummyMode(5, "HIGH", "SIMULATION: DUSTY CLEAR (5%)"),
+    );
+  document
+    .getElementById("btnDry")
+    .addEventListener("click", () =>
+      handleDummyMode(10, "MODERATE", "SIMULATION: LIGHT DUST (10%)"),
+    );
+
+  // Manual slider override on any selected day
+  document.getElementById("rainSlider").addEventListener("input", (e) => {
+    const newVal = parseInt(e.target.value, 10);
+    currentMode = "CUSTOM OVERRIDE";
+    currentForecast[selectedDayIndex].rainProb = newVal;
+    currentForecast[selectedDayIndex].dustLevel = newVal >= 60 ? "LOW" : "HIGH";
+    updateDashboardUI(currentForecast, "MANUAL SANDBOX OVERRIDE");
+  });
+
+  document.getElementById("btnClearLog").addEventListener("click", () => {
+    document.getElementById("signalConsole").innerHTML = "";
+  });
+
+  handleLiveMode();
+
+  setInterval(() => {
+    if (currentMode === "LIVE") {
+      handleLiveMode();
+    }
+  }, 60000);
+});
