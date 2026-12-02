@@ -23,6 +23,8 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 [ Custom Robot (ESP32-S3)    ] ──┼──► [ Universal Edge Gateway ("The Drive") ] ──► [ ASP.NET Core Web API + SignalR ] ──┬──► [ React Web Dashboard ]
 [ Market Robots / Inverters  ] ──┘       (Raspberry Pi + SQLite + Adapters)             (AI Agent & Weather Engine)     └──► [ Mobile App          ]
 
+```
+
 ## 📂 Repository Structure
 
 ```text
