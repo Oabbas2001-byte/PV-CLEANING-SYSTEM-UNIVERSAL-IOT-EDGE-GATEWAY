@@ -1,15 +1,16 @@
 let currentMode = "LIVE";
+let currentModeLabel = "LIVE API (OPEN-METEO)";
 let currentForecast = [];
 let selectedDayIndex = 0;
 
-function appendGatewayLog(decision, today) {
+function appendGatewayLog(decision, targetDay) {
   const consoleEl = document.getElementById("signalConsole");
   const now = new Date().toLocaleTimeString();
   const payload = JSON.stringify({
     gatewayId: "GW-TAFILA-01",
-    mode: currentMode,
-    rainProb: `${today.rainProb}%`,
-    windKmh: today.windKmh,
+    inspectedDay: `${targetDay.dayName} (${targetDay.date})`,
+    scheduleRule: "SUN-TUE-THU",
+    rainProb: `${targetDay.rainProb}%`,
     command: decision.signal,
     nextWashDate: decision.nextDate,
   });
@@ -23,30 +24,46 @@ function renderForecastStrip(forecast) {
   const stripEl = document.getElementById("forecastStrip");
   stripEl.innerHTML = "";
 
-  forecast.forEach((day, idx) => {
-    let badgeText = "DRY CLEAN";
-    let badgeClass = "bg-indigo-500/20 text-indigo-300";
-    let icon = "☀️";
+  let pendingShift = false;
 
-    if (day.rainProb >= 80) {
-      badgeText = "RAIN SKIP";
-      badgeClass = "bg-rose-500/20 text-rose-300";
+  forecast.forEach((day, idx) => {
+    const scheduled = isScheduledDay(day);
+    let badgeText = "OFF DAY";
+    let badgeClass = "bg-slate-800 text-slate-400";
+    let icon = "📅";
+
+    if (scheduled) {
+      if (day.rainProb >= 80) {
+        badgeText = "RAIN SKIP";
+        badgeClass = "bg-rose-500/20 text-rose-300";
+        icon = "🌧️";
+        pendingShift = true;
+      } else if (day.rainProb >= 20) {
+        badgeText = "WATCH";
+        badgeClass = "bg-amber-500/20 text-amber-300";
+        icon = "⛅";
+      } else if (day.dustLevel === "HIGH") {
+        badgeText = pendingShift ? "SHIFTED WET" : "WET WASH";
+        badgeClass = "bg-emerald-500/20 text-emerald-300";
+        icon = "🌤️";
+        pendingShift = false;
+      } else {
+        badgeText = pendingShift ? "SHIFTED DRY" : "DRY CLEAN";
+        badgeClass = "bg-indigo-500/20 text-indigo-300";
+        icon = "☀️";
+        pendingShift = false;
+      }
+    } else if (day.rainProb >= 80) {
       icon = "🌧️";
-    } else if (day.rainProb >= 20) {
-      badgeText = "WATCH";
-      badgeClass = "bg-amber-500/20 text-amber-300";
-      icon = "⛅";
-    } else if (day.dustLevel === "HIGH") {
-      badgeText = "WET WASH";
-      badgeClass = "bg-emerald-500/20 text-emerald-300";
-      icon = "🌤️";
+    } else {
+      icon = "☀️";
     }
 
     const tile = document.createElement("div");
     tile.className = `day-tile ${idx === selectedDayIndex ? "selected" : ""}`;
     tile.innerHTML = `
-      <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-        <span>${day.date.slice(5)}</span>
+      <div class="flex items-center justify-between text-[11px] font-mono ${scheduled ? "text-sky-400 font-bold" : "text-slate-500"}">
+        <span>${day.dayName} ${day.date.slice(5)}</span>
         <span>${icon}</span>
       </div>
       <div class="text-base font-bold text-white mt-1">${day.rainProb}% <span class="text-xs font-normal text-slate-400">rain</span></div>
@@ -54,10 +71,10 @@ function renderForecastStrip(forecast) {
       <div class="mt-2 text-[10px] font-bold text-center py-0.5 px-1 rounded ${badgeClass}">${badgeText}</div>
     `;
 
+    // Clicking any day updates the top 4 KPI cards, the 24h XY plot, and the gateway log
     tile.addEventListener("click", () => {
       selectedDayIndex = idx;
-      syncEditorSlider();
-      renderForecastStrip(currentForecast);
+      updateDashboardUI(currentForecast, currentModeLabel);
     });
 
     stripEl.appendChild(tile);
@@ -68,15 +85,21 @@ function syncEditorSlider() {
   if (!currentForecast[selectedDayIndex]) return;
   const day = currentForecast[selectedDayIndex];
   document.getElementById("editingDayLabel").textContent =
-    `Edit ${day.date.slice(5)}:`;
+    `Edit ${day.dayName} (${day.date.slice(5)}):`;
   document.getElementById("rainSlider").value = day.rainProb;
   document.getElementById("rainSliderVal").textContent = `${day.rainProb}%`;
 }
 
 function updateDashboardUI(forecast, modeLabel) {
   currentForecast = forecast;
-  const decision = evaluateWeatherDecision(forecast);
-  const today = forecast[0];
+  currentModeLabel = modeLabel;
+
+  const decision = evaluateWeatherDecision(forecast, selectedDayIndex);
+  const selectedDay = forecast[selectedDayIndex] || forecast[0];
+  const dayPrefix =
+    selectedDayIndex === 0
+      ? "Today"
+      : `${selectedDay.dayName} (${selectedDay.date.slice(5)})`;
 
   document.getElementById("modeBadge").textContent = modeLabel;
   document.getElementById("lastSyncTime").textContent =
@@ -94,12 +117,12 @@ function updateDashboardUI(forecast, modeLabel) {
   document.getElementById("waterSavedText").textContent =
     `${decision.waterSavedLiters} Liters Saved`;
   document.getElementById("todayMetricsText").textContent =
-    `Temp: ${today.tempC}°C • Wind: ${today.windKmh} km/h • Dust: ${today.dustLevel}`;
+    `${dayPrefix}: ${selectedDay.tempC}°C • ${selectedDay.windKmh} km/h • Dust: ${selectedDay.dustLevel}`;
 
   syncEditorSlider();
   renderForecastStrip(forecast);
-  renderDashboardCharts(forecast);
-  appendGatewayLog(decision, today);
+  renderDashboardCharts(forecast, selectedDayIndex);
+  appendGatewayLog(decision, selectedDay);
 }
 
 async function handleLiveMode() {
@@ -145,12 +168,17 @@ document.addEventListener("DOMContentLoaded", () => {
       handleDummyMode(10, "MODERATE", "SIMULATION: LIGHT DUST (10%)"),
     );
 
-  // Manual slider override on any selected day
   document.getElementById("rainSlider").addEventListener("input", (e) => {
     const newVal = parseInt(e.target.value, 10);
     currentMode = "CUSTOM OVERRIDE";
-    currentForecast[selectedDayIndex].rainProb = newVal;
-    currentForecast[selectedDayIndex].dustLevel = newVal >= 60 ? "LOW" : "HIGH";
+    const targetDay = currentForecast[selectedDayIndex];
+    targetDay.rainProb = newVal;
+    targetDay.dustLevel = newVal >= 60 ? "LOW" : "HIGH";
+    targetDay.hourly = generateDummyHourly(
+      newVal,
+      targetDay.tempC,
+      targetDay.windKmh,
+    );
     updateDashboardUI(currentForecast, "MANUAL SANDBOX OVERRIDE");
   });
 
