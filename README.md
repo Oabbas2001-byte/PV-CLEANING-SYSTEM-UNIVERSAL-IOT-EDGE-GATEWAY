@@ -30,14 +30,18 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 ```text
 ├── index.html              # Task 1: Responsive Weather Intelligence & Auto-Scheduler Dashboard
 ├── styles.css              # Industrial dark-mode glass UI & responsive card/chart styles
-├── functions.js            # Open-Meteo 10-day/24h API fetcher, Sun/Tue/Thu scheduler & rain-shift engine
-├── charts.js               # Chart.js 24-hour hourly XY plot & 10-day schedule action donut chart
-├── scripts.js              # DOM manipulation, interactive day overrides, & live JSON gateway terminal
+├── JS/
+│   ├── fucntions.js        # Open-Meteo 10-day/24h API fetcher, Sun/Tue/Thu scheduler & rain-shift engine
+│   ├── charts.js           # Chart.js 24-hour hourly XY plot & 10-day schedule action donut chart
+│   └── scripts.js          # DOM manipulation, interactive day overrides, & MQTT hardware publisher
+├── wokwi-sim/
+│   ├── sketch.ino          # ESP32 MQTT subscriber & Blue/Yellow/Red cleaning status LED controller
+│   ├── diagram.json        # Wokwi ESP32 circuit wiring schematic
+│   └── libraries.txt       # Required Arduino/ESP32 libraries (PubSubClient)
 ├── project proposal.pdf    # Official TTU Graduation Project Proposal (2026/2027)
 │
 │   # Planned Modules (Upcoming Phases)
 ├── hardware/               # PCB schematics, SolidWorks CAD models, and wiring diagrams
-├── firmware/               # ESP32-S3 motor control, safety sensors, and MQTT birth handshake
 ├── edge-gateway/           # Raspberry Pi adapter services, Modbus scanner, and SQLite buffer
 ├── backend/                # ASP.NET Core Web API, SignalR hubs, scheduler, and AI Agent
 └── mobile/                 # Cross-platform technician & owner mobile app

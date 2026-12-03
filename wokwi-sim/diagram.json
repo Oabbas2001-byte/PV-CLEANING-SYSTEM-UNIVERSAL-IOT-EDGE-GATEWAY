@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "author": "PV Edge Gateway Demo",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledBlue", "top": -80, "left": 160, "attrs": { "color": "blue" } },
+    { "type": "wokwi-led", "id": "ledYellow", "top": -30, "left": 160, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "ledRed", "top": 20, "left": 160, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": -40, "left": 110, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 10, "left": 110, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 60, "left": 110, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:2", "r1:1", "blue", [ "h0" ] ],
+    [ "r1:2", "ledBlue:A", "blue", [ "h0" ] ],
+    [ "ledBlue:C", "esp:GND.1", "black", [ "h0" ] ],
+
+    [ "esp:4", "r2:1", "gold", [ "h0" ] ],
+    [ "r2:2", "ledYellow:A", "gold", [ "h0" ] ],
+    [ "ledYellow:C", "esp:GND.1", "black", [ "h0" ] ],
+
+    [ "esp:5", "r3:1", "red", [ "h0" ] ],
+    [ "r3:2", "ledRed:A", "red", [ "h0" ] ],
+    [ "ledRed:C", "esp:GND.1", "black", [ "h0" ] ]
+  ]
+}

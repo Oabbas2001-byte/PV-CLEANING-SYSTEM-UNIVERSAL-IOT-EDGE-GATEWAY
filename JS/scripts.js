@@ -1,3 +1,24 @@
+// Connect to HiveMQ Public WebSocket Broker (matches Wokwi ESP32 topic)
+const MQTT_TOPIC = "ttu/pv-cleaning/gw-tafila-01/command";
+const mqttClient = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+
+function publishHardwareCommand(signal) {
+  if (mqttClient && mqttClient.connected) {
+    mqttClient.publish(MQTT_TOPIC, signal);
+    console.log("MQTT Published ->", MQTT_TOPIC, ":", signal);
+  } else {
+    console.warn("MQTT not connected yet, skipped:", signal);
+  }
+}
+
+mqttClient.on("connect", () => {
+  console.log("Web Dashboard connected to MQTT Bridge");
+  if (currentForecast.length > 0) {
+    const decision = evaluateWeatherDecision(currentForecast, selectedDayIndex);
+    publishHardwareCommand(decision.signal);
+  }
+});
+
 let currentMode = "LIVE";
 let currentModeLabel = "LIVE API (OPEN-METEO)";
 let currentForecast = [];
@@ -123,6 +144,7 @@ function updateDashboardUI(forecast, modeLabel) {
   renderForecastStrip(forecast);
   renderDashboardCharts(forecast, selectedDayIndex);
   appendGatewayLog(decision, selectedDay);
+  publishHardwareCommand(decision.signal); // Sends START_WET_CLEAN, START_DRY_CLEAN, or NO_SIGNAL to Wokwi
 }
 
 async function handleLiveMode() {
