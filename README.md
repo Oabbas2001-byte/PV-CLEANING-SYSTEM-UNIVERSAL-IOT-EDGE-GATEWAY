@@ -23,8 +23,11 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 [ Custom Robot (ESP32-S3)    ] ──┼──► [ Universal Edge Gateway ("The Drive") ] ──► [ ASP.NET Core Web API + SignalR ] ──┬──► [ React Web Dashboard ]
 [ Market Robots / Inverters  ] ──┘       (Raspberry Pi + SQLite + Adapters)             (AI Agent & Weather Engine)     └──► [ Mobile App          ]
 
+```
+
 ## 📂 Repository Structure
 
+```text
 ├── index.html              # Login & Signup portal (routes to users.html or admin.html)
 ├── users.html              # User Monitor: Al Ayes 10-day weather, Yes/No popup, history, complaints & User Arduino USB
 ├── admin.html              # Admin Mission Control: 10-day weather, live MQTT feed, complaints & Admin Arduino USB
@@ -47,3 +50,4 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 ├── edge-gateway/           # Raspberry Pi adapter services, Modbus scanner, and SQLite buffer
 ├── backend/                # ASP.NET Core Web API, SignalR hubs, scheduler, and AI Agent
 └── mobile/                 # Cross-platform technician & owner mobile app
+```
