@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Mission Control — Smart PV Cleaning</title>
+    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/x-icon" href="assets/image.png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="CSS/style.css" />
+  </head>
+  <body
+    class="min-h-screen antialiased selection:bg-sky-500 selection:text-white"
+  >
+    <!-- Top Header -->
+    <header
+      class="border-b border-slate-800 bg-slate-900/85 backdrop-blur-md sticky top-0 z-30"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4"
+      >
+        <div class="flex items-center gap-3.5">
+          <div
+            class="h-11 w-11 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-sky-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg"
+          >
+            AD
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1
+                class="text-lg sm:text-xl font-bold tracking-tight text-white"
+              >
+                Admin Mission Control
+              </h1>
+              <span
+                id="adminMqttBadge"
+                class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700"
+              >
+                MQTT: ...
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Live Fleet, Weather & Complaint Monitor • Admin:
+              <span class="text-sky-400 font-semibold">Supervisor</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnAdminArduino"
+            class="ctrl-btn bg-teal-600 hover:bg-teal-500 text-white"
+          >
+            Connect Admin Arduino (USB)
+          </button>
+          <button
+            id="btnResetAdminLed"
+            class="ctrl-btn bg-emerald-600 hover:bg-emerald-500 text-white"
+          >
+            Reset Status (Green)
+          </button>
+          <button
+            id="btnLogout"
+            class="ctrl-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Live Admin Arduino LED Mirror -->
+      <section
+        class="glass-card py-3 px-4 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-bold text-slate-300 uppercase tracking-wider"
+            >Current Admin Signal:</span
+          >
+          <span
+            id="adminSignalLabel"
+            class="font-mono font-extrabold text-emerald-400"
+            >ADMIN_IDLE</span
+          >
+        </div>
+        <div
+          class="flex items-center gap-4 text-[11px] font-mono bg-slate-950 px-3.5 py-1.5 rounded-lg border border-slate-800"
+        >
+          <span class="flex items-center gap-1.5 text-emerald-400"
+            ><span
+              id="admLedGreen"
+              class="led-dot bg-emerald-500 shadow-[0_0_8px_#10b981]"
+            ></span
+            >IDLE</span
+          >
+          <span class="flex items-center gap-1.5 text-blue-400"
+            ><span id="admLedBlue" class="led-dot bg-slate-700"></span>USER
+            ACTION</span
+          >
+          <span class="flex items-center gap-1.5 text-rose-400"
+            ><span id="admLedRed" class="led-dot bg-slate-700"></span
+            >COMPLAINT</span
+          >
+        </div>
+      </section>
+
+      <!-- Top 4 KPI Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="glass-card border-t-2 border-t-emerald-500">
+          <span class="card-label">Live Weather (Tafila)</span>
+          <div
+            id="adminWeatherTemp"
+            class="text-xl font-extrabold text-white mt-2"
+          >
+            --°C
+          </div>
+          <p id="adminWeatherDetail" class="text-xs text-slate-400 mt-1.5">
+            Rain: --% • Wind: -- km/h
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-sky-500">
+          <span class="card-label">User Actions Received</span>
+          <div
+            id="adminActionCount"
+            class="text-xl font-extrabold text-sky-400 mt-2"
+          >
+            0
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">
+            Approvals, skips & cycle shifts
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-rose-500">
+          <span class="card-label">Open Complaints</span>
+          <div
+            id="adminComplaintCount"
+            class="text-xl font-extrabold text-rose-400 mt-2"
+          >
+            0
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">
+            Triggers Red LED on Admin Arduino
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-purple-500">
+          <span class="card-label">Last Active User</span>
+          <div
+            id="adminLastUser"
+            class="text-xl font-extrabold text-purple-400 mt-2"
+          >
+            None
+          </div>
+          <p id="adminLastEvent" class="text-xs text-slate-400 mt-1.5">
+            Waiting for live MQTT events...
+          </p>
+        </div>
+      </section>
+      <!-- Admin 10-Day Weather Forecast & Simulation Strip (Al Ayes, Tafila) -->
+      <section class="glass-card">
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4"
+        >
+          <div>
+            <h2 class="text-base font-bold text-white">
+              10-Day Weather Overview — Al Ayes, Tafila
+            </h2>
+            <p class="text-xs text-slate-400">
+              Live Open-Meteo data (30.83°N, 35.64°E) • °C, Rain %, Wind km/h &
+              Dust %
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="admBtnLive"
+              class="ctrl-btn bg-sky-600 hover:bg-sky-500 text-white"
+            >
+              Live API
+            </button>
+            <button
+              id="admBtnStorm"
+              class="ctrl-btn bg-rose-600 hover:bg-rose-500 text-white"
+            >
+              Stormy (90%)
+            </button>
+            <button
+              id="admBtnDusty"
+              class="ctrl-btn bg-amber-500 hover:bg-amber-400 text-slate-950"
+            >
+              Very Dusty (88%)
+            </button>
+          </div>
+        </div>
+        <div
+          id="adminForecastStrip"
+          class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5"
+        ></div>
+      </section>
+      <!-- Two-Column Live Feeds -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Live Complaints Feed -->
+        <div class="glass-card border-t-2 border-t-rose-500">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">
+                User Complaints & Alerts
+              </h2>
+              <p class="text-xs text-slate-400">
+                Real-time reports from field users
+              </p>
+            </div>
+            <button
+              id="btnClearComplaints"
+              class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded bg-slate-800"
+            >
+              Clear
+            </button>
+          </div>
+          <div id="complaintsList" class="space-y-2.5 max-h-72 overflow-y-auto">
+            <div class="text-xs text-slate-500 text-center py-6">
+              No complaints received. System normal.
+            </div>
+          </div>
+        </div>
+
+        <!-- Live User Activity Stream -->
+        <div class="glass-card border-t-2 border-t-sky-500">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">
+                Live User Activity Feed
+              </h2>
+              <p class="text-xs text-slate-400">
+                Logins, cleaning approvals, skips & cycle shifts
+              </p>
+            </div>
+            <button
+              id="btnClearEvents"
+              class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded bg-slate-800"
+            >
+              Clear
+            </button>
+          </div>
+          <div
+            id="eventsList"
+            class="space-y-2 max-h-72 overflow-y-auto font-mono text-xs"
+          >
+            <div class="text-slate-500 text-center py-6">
+              Waiting for user actions over MQTT...
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="JS/functions.js"></script>
+    <script src="JS/admin.js"></script>
+  </body>
+</html>

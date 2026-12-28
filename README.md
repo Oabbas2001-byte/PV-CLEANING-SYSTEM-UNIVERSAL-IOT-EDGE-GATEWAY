@@ -8,11 +8,11 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 
 ## 🚀 Key Features
 
-* **Universal IoT Edge Gateway ("The Drive"):** Connects both our custom cleaning robot (via mDNS/MQTT auto-discovery) and third-party commercial robots or solar inverters (via Modbus RTU/TCP, REST, or Dry-Contact Relays) to a single unified cloud platform.
-* **Weather-Driven 10-Day Auto-Scheduler:** Continuously evaluates precipitation forecasts alongside PV power output to automatically trigger dry/wet cleaning cycles, hold in watch mode, or abort and reschedule washes ahead of rain.
-* **Computer Vision & Reference Panel Diagnostics:** Compares real-time array output against a clean Reference Panel and uses onboard computer vision to classify dust severity, distinguishing soiling losses from electrical or shading faults.
-* **AI Maintenance Agent:** Detects anomalies when panels are clean and weather is clear, alerts field technicians to log issues, tracks recurring fault patterns, and generates diagnostic reports.
-* **Multi-Tenant Fleet Dashboard & Mobile App:** Supports individual solar owners (1 robot) and enterprise solar farms (10+ robots) from a shared backend with real-time SignalR telemetry.
+- **Universal IoT Edge Gateway ("The Drive"):** Connects both our custom cleaning robot (via mDNS/MQTT auto-discovery) and third-party commercial robots or solar inverters (via Modbus RTU/TCP, REST, or Dry-Contact Relays) to a single unified cloud platform.
+- **Weather-Driven 10-Day Auto-Scheduler (Al Ayes, Tafila):** Continuously evaluates live Open-Meteo 10-day forecasts (`°C`, rain probability %, wind speed km/h, and dust %) alongside a dynamic 3-day cleaning cycle that automatically shifts if an off-schedule dusty day is cleaned early.
+- **Human-in-the-Loop Approval & Complaint System:** Prompts users with a **Yes/No confirmation popup** before dispatching cleaning, logs full cleaning history, and routes real-time user activity and complaints to the Admin dashboard over MQTT.
+- **Dual-Hardware Demonstration (USB Web Serial + MQTT):** Supports live browser-to-Arduino Uno control via the **Web Serial API** for both the User node (`Blue` = Wet Wash, `Yellow` = Dry Clean, `Red` = Idle/Rain) and the Admin node (`Green` = Idle, `Blue` = User Action, `Red` = Complaint), plus Wokwi ESP32 MQTT simulation.
+- **Computer Vision, Reference Panel & AI Maintenance Agent *(Planned)*:** Compares array output against a clean Reference Panel, classifies dust severity, detects anomalies, and generates diagnostic reports.
 
 ---
 
@@ -23,17 +23,19 @@ Developed as a multidisciplinary Graduation Project at **Tafila Technical Univer
 [ Custom Robot (ESP32-S3)    ] ──┼──► [ Universal Edge Gateway ("The Drive") ] ──► [ ASP.NET Core Web API + SignalR ] ──┬──► [ React Web Dashboard ]
 [ Market Robots / Inverters  ] ──┘       (Raspberry Pi + SQLite + Adapters)             (AI Agent & Weather Engine)     └──► [ Mobile App          ]
 
-```
-
 ## 📂 Repository Structure
 
-```text
-├── index.html              # Task 1: Responsive Weather Intelligence & Auto-Scheduler Dashboard
-├── styles.css              # Industrial dark-mode glass UI & responsive card/chart styles
+├── index.html              # Login & Signup portal (routes to users.html or admin.html)
+├── users.html              # User Monitor: Al Ayes 10-day weather, Yes/No popup, history, complaints & User Arduino USB
+├── admin.html              # Admin Mission Control: 10-day weather, live MQTT feed, complaints & Admin Arduino USB
+├── CSS/
+│   └── style.css           # Shared industrial dark-mode glass UI, modals, LED indicators & responsive styles
 ├── JS/
-│   ├── fucntions.js        # Open-Meteo 10-day/24h API fetcher, Sun/Tue/Thu scheduler & rain-shift engine
+│   ├── auth.js             # Local login/signup authentication & role-based routing (admin / user)
+│   ├── functions.js        # Open-Meteo 10-day/24h API (Al Ayes, Tafila), dust %, & adaptive shifting cycle engine
 │   ├── charts.js           # Chart.js 24-hour hourly XY plot & 10-day schedule action donut chart
-│   └── scripts.js          # DOM manipulation, interactive day overrides, & MQTT hardware publisher
+│   ├── user.js             # User dashboard logic, Yes/No confirmation modal, MQTT publisher & User Arduino USB
+│   └── admin.js            # Admin live MQTT listener, complaint feed, weather strip & Admin Arduino USB
 ├── wokwi-sim/
 │   ├── sketch.ino          # ESP32 MQTT subscriber & Blue/Yellow/Red cleaning status LED controller
 │   ├── diagram.json        # Wokwi ESP32 circuit wiring schematic

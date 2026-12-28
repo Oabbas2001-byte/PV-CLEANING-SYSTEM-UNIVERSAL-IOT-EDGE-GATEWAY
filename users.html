@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Dashboard — Smart PV Cleaning</title>
+    <link rel="icon" href="data:," />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="icon" type="image/x-icon" href="assets/image.png" />
+    <link rel="stylesheet" href="CSS/style.css" />
+  </head>
+  <body
+    class="min-h-screen antialiased selection:bg-sky-500 selection:text-white"
+  >
+    <!-- Top Header -->
+    <header
+      class="border-b border-slate-800 bg-slate-900/85 backdrop-blur-md sticky top-0 z-30"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4"
+      >
+        <div class="flex items-center gap-3.5">
+          <div
+            class="h-11 w-11 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-400 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-sky-500/20"
+          >
+            PV
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1
+                class="text-lg sm:text-xl font-bold tracking-tight text-white"
+              >
+                User PV Cleaning Monitor
+              </h1>
+              <span
+                id="modeBadge"
+                class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30"
+              >
+                LIVE API
+              </span>
+              <span
+                id="mqttBadge"
+                class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700"
+              >
+                MQTT: ...
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              User:
+              <span id="activeUserLabel" class="text-emerald-400 font-semibold"
+                >--</span
+              >
+              • Cycle:
+              <span
+                id="activeCycleLabel"
+                class="text-sky-400 font-mono font-semibold"
+                >Sun • Tue • Thu</span
+              >
+              • Sync:
+              <span id="lastSyncTime" class="font-mono text-slate-300"
+                >--:--:--</span
+              >
+            </p>
+          </div>
+        </div>
+
+        <!-- Hardware + Logout + Simulate Bar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnArduino"
+            class="ctrl-btn bg-teal-600 hover:bg-teal-500 text-white"
+          >
+            Connect User Arduino (USB)
+          </button>
+          <button
+            id="btnLogout"
+            class="ctrl-btn bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Simulation Controls Strip -->
+      <section
+        class="glass-card py-3 px-4 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1"
+            >Simulate Weather:</span
+          >
+          <button
+            id="btnLive"
+            class="ctrl-btn bg-sky-600 hover:bg-sky-500 text-white"
+          >
+            Live API
+          </button>
+          <button
+            id="btnRain"
+            class="ctrl-btn bg-rose-600 hover:bg-rose-500 text-white"
+          >
+            Storm (90%)
+          </button>
+          <button
+            id="btnWatch"
+            class="ctrl-btn bg-amber-500 hover:bg-amber-400 text-slate-950"
+          >
+            Uncertain (50%)
+          </button>
+          <button
+            id="btnClear"
+            class="ctrl-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950"
+          >
+            Very Dusty (5%)
+          </button>
+          <button
+            id="btnDry"
+            class="ctrl-btn bg-indigo-500 hover:bg-indigo-400 text-white"
+          >
+            Light Dust (10%)
+          </button>
+        </div>
+
+        <!-- Live LED Mirror Status -->
+        <div
+          class="flex items-center gap-3 text-[11px] font-mono bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800"
+        >
+          <span class="text-slate-400">User Arduino LEDs:</span>
+          <span class="flex items-center gap-1 text-blue-400"
+            ><span id="ledBlueUI" class="led-dot bg-slate-700"></span>WET</span
+          >
+          <span class="flex items-center gap-1 text-yellow-400"
+            ><span id="ledYellowUI" class="led-dot bg-slate-700"></span
+            >DRY</span
+          >
+          <span class="flex items-center gap-1 text-rose-400"
+            ><span
+              id="ledRedUI"
+              class="led-dot bg-rose-500 shadow-[0_0_8px_#f43f5e]"
+            ></span
+            >OFF</span
+          >
+        </div>
+      </section>
+
+      <!-- Top 4 KPI Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="glass-card border-t-2 border-t-sky-500">
+          <span class="card-label">System Recommendation</span>
+          <div id="decisionText" class="text-xl font-extrabold text-white mt-2">
+            Loading...
+          </div>
+          <p
+            id="reasonText"
+            class="text-xs text-slate-400 mt-1.5 leading-relaxed"
+          >
+            Evaluating forecast...
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-emerald-500">
+          <span class="card-label">Current Robot Signal</span>
+          <div
+            id="signalText"
+            class="text-xl font-extrabold font-mono text-rose-400 mt-2"
+          >
+            NO_SIGNAL (IDLE)
+          </div>
+          <p id="cleaningMethodText" class="text-xs text-slate-400 mt-1.5">
+            Waiting for user approval
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-amber-400">
+          <span class="card-label">Active Adaptive Cycle</span>
+          <div
+            id="nextDateText"
+            class="text-lg font-extrabold text-sky-400 mt-2"
+          >
+            --
+          </div>
+          <p class="text-xs text-slate-400 mt-1.5">
+            Shifts dynamically if you clean early
+          </p>
+        </div>
+
+        <div class="glass-card border-t-2 border-t-purple-500">
+          <span class="card-label">Inspected Day Metrics</span>
+          <div
+            id="waterSavedText"
+            class="text-xl font-extrabold text-purple-400 mt-2"
+          >
+            0 Liters Saved
+          </div>
+          <p id="todayMetricsText" class="text-xs text-slate-400 mt-1.5">
+            Temp: --°C • Wind: -- km/h
+          </p>
+        </div>
+      </section>
+
+      <!-- 10-Day Interactive Strip -->
+      <section class="glass-card">
+        <div
+          class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4"
+        >
+          <div>
+            <h2 class="text-base font-bold text-white">
+              10-Day Interactive Schedule & Smart Shift Strip
+            </h2>
+            <p class="text-xs text-slate-400">
+              Click any day to inspect its 24h telemetry and approve or skip
+              cleaning
+            </p>
+          </div>
+          <div
+            class="flex flex-wrap items-center gap-3 bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-800"
+          >
+            <span
+              class="text-xs font-semibold text-sky-400"
+              id="editingDayLabel"
+              >Edit Day:</span
+            >
+            <input
+              id="rainSlider"
+              type="range"
+              min="0"
+              max="100"
+              value="10"
+              class="w-28 accent-sky-500 cursor-pointer"
+            />
+            <span
+              id="rainSliderVal"
+              class="text-xs font-mono font-bold text-white w-9"
+              >10%</span
+            >
+            <select
+              id="dustSelect"
+              class="bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-2 py-1"
+            >
+              <option value="LOW">Dust: LOW</option>
+              <option value="MODERATE">Dust: MODERATE</option>
+              <option value="HIGH">Dust: HIGH (Very Dusty)</option>
+            </select>
+            <button
+              id="btnRequestClean"
+              class="ctrl-btn bg-sky-600 hover:bg-sky-500 text-white text-[11px]"
+            >
+              Clean This Day?
+            </button>
+          </div>
+        </div>
+        <div
+          id="forecastStrip"
+          class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5"
+        ></div>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 glass-card">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">
+              24-Hour Telemetry XY Plot
+            </h2>
+            <p class="text-xs text-slate-400">
+              Hourly Breakdown (00:00 – 23:00): Rain % vs. Temp (°C) & Wind
+              (km/h)
+            </p>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="xyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">10-Day Action Split</h2>
+            <p class="text-xs text-slate-400">
+              Proportional breakdown of scheduled days
+            </p>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Row: Cleaning History + Send Complaint to Admin -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Cleaning History Table -->
+        <div class="lg:col-span-2 glass-card">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">
+                Cleaning & Decision History
+              </h2>
+              <p class="text-xs text-slate-400">
+                Record of every approved wash, dry clean, skip, and cycle shift
+              </p>
+            </div>
+            <button
+              id="btnClearHistory"
+              class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded bg-slate-800"
+            >
+              Clear
+            </button>
+          </div>
+          <div class="overflow-x-auto max-h-60 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="text-slate-400 uppercase border-b border-slate-800 sticky top-0 bg-slate-900"
+              >
+                <tr>
+                  <th class="py-2 pr-3">Time</th>
+                  <th class="py-2 pr-3">Day / Date</th>
+                  <th class="py-2 pr-3">Weather</th>
+                  <th class="py-2 pr-3">Action</th>
+                  <th class="py-2">Cycle After</th>
+                </tr>
+              </thead>
+              <tbody
+                id="historyTableBody"
+                class="divide-y divide-slate-800/60 text-slate-200"
+              >
+                <tr>
+                  <td colspan="5" class="py-4 text-center text-slate-500">
+                    No cleaning actions recorded yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Complaint / Issue Report Box -->
+        <div class="glass-card border-t-2 border-t-rose-500">
+          <h2 class="text-base font-bold text-white">
+            Report Issue / Complaint
+          </h2>
+          <p class="text-xs text-slate-400 mb-3">
+            Alerts the Admin dashboard & turns Admin Arduino LED Red
+          </p>
+          <form id="complaintForm" class="space-y-3">
+            <select id="complaintCategory" class="input-field text-xs">
+              <option value="Hardware Fault">Hardware / Robot Fault</option>
+              <option value="Water System">Water Pump / Spray Issue</option>
+              <option value="Sensor Error">Weather / Dust Sensor Error</option>
+              <option value="General Complaint">General Complaint</option>
+            </select>
+            <textarea
+              id="complaintMessage"
+              rows="3"
+              class="input-field text-xs resize-none"
+              placeholder="Describe the problem to notify the admin..."
+              required
+            ></textarea>
+            <button
+              type="submit"
+              class="w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg shadow-rose-600/20 transition cursor-pointer"
+            >
+              Send Complaint to Admin
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- HUMAN-IN-THE-LOOP YES/NO NOTIFICATION POPUP -->
+    <div id="cleanModal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <div class="flex items-center gap-3 mb-3">
+          <div
+            class="h-10 w-10 rounded-xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-xl"
+          >
+            🔔
+          </div>
+          <div>
+            <h3 id="modalTitle" class="text-base font-extrabold text-white">
+              Cleaning Confirmation Required
+            </h3>
+            <p id="modalSubtitle" class="text-xs text-sky-400 font-mono">--</p>
+          </div>
+        </div>
+        <p id="modalBody" class="text-sm text-slate-300 leading-relaxed mb-5">
+          Do you want to start cleaning now?
+        </p>
+        <div
+          id="modalShiftNote"
+          class="hidden mb-5 text-xs bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-lg px-3 py-2"
+        >
+          Approving this off-schedule wash will automatically shift your future
+          cleaning cycle!
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            id="btnModalNo"
+            type="button"
+            class="py-2.5 rounded-xl bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white font-bold text-sm border border-slate-700 transition cursor-pointer"
+          >
+            No, Keep Idle (Red)
+          </button>
+          <button
+            id="btnModalYes"
+            type="button"
+            class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+          >
+            Yes, Clean Now
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="JS/functions.js"></script>
+    <script src="JS/charts.js"></script>
+    <script src="JS/user.js"></script>
+  </body>
+</html>
